@@ -1,0 +1,48 @@
+import requests
+from bs4 import BeautifulSoup
+import pandas as pd
+
+def scraper_escuelas():
+    url = "https://slepchiloe.gob.cl/establecimientos-educacionales/"
+
+    headers = {'User-Agent': 'Mozilla/5.0'}
+    respuesta = requests.get(url, headers=headers)
+
+    if respuesta.status_code != 200:
+        print("Error al acceder a la página")
+        return
+
+    soup = BeautifulSoup(respuesta.text, 'html.parser')
+
+    # Buscar TODAS las tablas (la página tiene más de una)
+    tablas = soup.find_all('table')
+
+    filas = []
+
+    # Recorremos cada tabla
+    for tabla in tablas:
+        for fila in tabla.find_all('tr')[1:]:  # saltar encabezado
+            columnas = fila.find_all('td')
+
+            if len(columnas) >= 3:
+                datos = {
+                    "Nombre": columnas[0].get_text(strip=True),
+                    "Comuna": columnas[1].get_text(strip=True),
+                    "Dirección": columnas[2].get_text(strip=True),
+                    "Teléfono": columnas[3].get_text(strip=True) if len(columnas) > 3 else "No disponible"
+                }
+
+                filas.append(datos)
+
+    df = pd.DataFrame(filas)
+    return df
+
+
+# Ejecutar
+resultado = scraper_escuelas()
+
+print("Escuelas SLEP Chiloé")
+print(resultado.head(20))  #solo muestra 20
+
+# Guardar solo 20 filas
+resultado.head(20).to_csv("escuelas_chiloe.csv", index=False)
